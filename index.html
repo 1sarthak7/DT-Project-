@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SafeReach – Emergency Alert System</title>
+    <style>
+        /* --- CSS VARIABLES & THEMES --- */
+        :root {
+            /* Common Animations & Glass Settings */
+            --transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            --radius-md: 16px; /* Rounder for liquid feel */
+            --radius-lg: 24px;
+            --backdrop-blur: blur(16px) saturate(180%);
+            --glass-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
+        }
+
+        /* --- THEME 1: DAY (Liquid Glass / Pastel) --- */
+        [data-theme="light"] {
+            /* Fluid Gradient Background */
+            --bg-body: radial-gradient(circle at 0% 0%, #e0f7fa 0%, #e3f2fd 50%, #f3e5f5 100%) fixed;
+            
+            /* Glass Surfaces */
+            --bg-card: rgba(255, 255, 255, 0.45);
+            --bg-header: rgba(255, 255, 255, 0.6);
+            --bg-nav: rgba(255, 255, 255, 0.5);
+            
+            --text-main: #102a43;
+            --text-muted: #486581;
+            --text-light: #627d98;
+
+            --primary: #0056b3;
+            --primary-hover: #003e80;
+            --accent-bg: rgba(255, 255, 255, 0.6);
+            
+            --border-color: rgba(255, 255, 255, 0.6); /* White glass edge */
+            --shadow-sm: 0 4px 6px rgba(0, 0, 0, 0.05);
+            --shadow-md: var(--glass-shadow);
+            
+            --status-red: #d64545;
+            --status-orange: #f08c00;
+            --status-green: #2e7d32;
+            --status-info: #0277bd;
+        }
+
+        /* --- THEME 2: NIGHT (Deep Ocean Glass) --- */
+        [data-theme="dark"] {
+            /* Deep Fluid Background */
+            --bg-body: linear-gradient(135deg, #0f2027 0%, #203a43 50%, #2c5364 100%) fixed;
+            
+            /* Dark Glass Surfaces */
+            --bg-card: rgba(15, 23, 42, 0.6);
+            --bg-header: rgba(15, 23, 42, 0.7);
+            --bg-nav: rgba(15, 23, 42, 0.6);
+            
+            --text-main: #e2e8f0;
+            --text-muted: #94a3b8;
+            --text-light: #64748b;
+
+            --primary: #60a5fa;
+            --primary-hover: #93c5fd;
+            --accent-bg: rgba(255, 255, 255, 0.05);
+
+            --border-color: rgba(255, 255, 255, 0.1);
+            --shadow-sm: 0 4px 6px rgba(0, 0, 0, 0.2);
+            --shadow-md: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+
+            --status-red: #f87171;
+            --status-orange: #fbbf24;
+            --status-green: #4ade80;
+            --status-info: #38bdf8;
+        }
+
+        /* --- THEME 3: HIGH CONTRAST (Solid - No Glass) --- */
+        [data-theme="contrast"] {
+            --bg-body: #000000;
+            --bg-card: #000000;
+            --bg-header: #000000;
+            --bg-nav: #000000;
+            
+            --text-main: #ffffff;
+            --text-muted: #e0e0e0;
+            --text-light: #cccccc;
+
+            --primary: #ffff00; 
+            --primary-hover: #ffd700;
+            --accent-bg: #333333;
+
+            --border-color: #ffffff;
+            --shadow-sm: none;
+            --shadow-md: none;
+
+            --status-red: #ff0000;
+            --status-orange: #ff8800;
+            --status-green: #00ff00;
+            --status-info: #00ffff;
+            
+            --backdrop-blur: none; /* Disable blur */
+        }
+
+        /* --- GLOBAL RESET --- */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: var(--bg-body);
+            background-size: cover;
+            color: var(--text-main);
+            min-height: 100vh;
+            overflow-x: hidden;
+            padding-bottom: 40px;
+            transition: background 0.4s ease, color 0.4s ease;
+        }
+
+        /* --- HEADER --- */
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            background: var(--bg-header);
+            backdrop-filter: var(--backdrop-blur);
+            -webkit-backdrop-filter: var(--backdrop-blur);
+            border-bottom: 1px solid var(--border-color);
+            padding: 1rem 5%;
+            box-shadow: var(--shadow-sm);
+            transition: var(--transition);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        header.shrunk {
+            padding: 0.5rem 5%;
+        }
+
+        header h1 {
+            font-size: 1.5rem;
+            color: var(--primary);
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: color 0.3s ease;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+
+        header.shrunk h1 {
+            font-size: 1.25rem;
+        }
+
+        /* Theme Toggle Button */
+        .theme-toggle {
+            background: var(--accent-bg);
+            border: 1px solid var(--border-color);
+            color: var(--primary);
+            padding: 8px 12px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: var(--transition);
+            backdrop-filter: blur(4px);
+        }
+        
+        .theme-toggle:hover {
+            transform: scale(1.05);
+            background: var(--border-color);
+        }
+
+        /* --- NAVIGATION --- */
+        nav {
+            position: sticky;
+            top: 60px;
+            z-index: 990;
+            background: var(--bg-nav);
+            backdrop-filter: var(--backdrop-blur);
+            -webkit-backdrop-filter: var(--backdrop-blur);
+            padding: 0.5rem 5%;
+            overflow-x: auto;
+            white-space: nowrap;
+            border-bottom: 1px solid var(--border-color);
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+            transition: all 0.4s ease;
+        }
+        
+        header.shrunk + nav {
+            top: 45px;
+        }
+
+        nav::-webkit-scrollbar {
+            display: none;
+        }
+
+        .nav-list {
+            display: flex;
+            gap: 10px;
+            list-style: none;
+        }
+
+        .nav-item {
+            padding: 0.5rem 1.2rem;
+            border-radius: 50px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: var(--transition);
+            user-select: none;
+            border: 1px solid transparent;
+        }
+
+        .nav-item:hover {
+            background-color: var(--accent-bg);
+            color: var(--primary);
+            border-color: var(--border-color);
+        }
+
+        .nav-item.active {
+            background: linear-gradient(135deg, var(--primary), var(--primary-hover));
+            color: [data-theme="contrast"] ? #000 : #fff !important; 
+            box-shadow: 0 4px 15px rgba(0, 86, 179, 0.3);
+        }
+        
+        /* Fix text color for button in CSS variables context */
+        .nav-item.active { color: #fff; }
+        [data-theme="contrast"] .nav-item.active {
+            color: #000000 !important;
+            border: 1px solid #ffffff;
+            background: var(--primary);
+        }
+
+        /* --- LAYOUT & SECTIONS --- */
+        main {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+            min-height: 60vh;
+        }
+
+        section {
+            display: none;
+            animation: fadeInSlideUp 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+        }
+
+        section.active-section {
+            display: block;
+        }
+
+        .section-title {
+            font-size: 1.8rem;
+            margin-bottom: 1.5rem;
+            color: var(--text-main);
+            border-left: 5px solid var(--primary);
+            padding-left: 15px;
+            transition: color 0.3s ease;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+
+        /* --- CARD SYSTEM (Glassmorphism Core) --- */
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border-radius: var(--radius-md);
+            padding: 1.5rem;
+            box-shadow: var(--shadow-md);
+            border: 1px solid var(--border-color);
+            backdrop-filter: var(--backdrop-blur);
+            -webkit-backdrop-filter: var(--backdrop-blur);
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Shine effect on card hover */
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(
+                90deg,
+                transparent,
+                rgba(255, 255, 255, 0.2),
+                transparent
+            );
+            transition: 0.5s;
+        }
+
+        .card:hover::before {
+            left: 100%;
+        }
+
+        [data-theme="contrast"] .card {
+            border: 2px solid var(--border-color);
+            background: #000;
+        }
+        [data-theme="contrast"] .card::before { display: none; }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 40px 0 rgba(0,0,0,0.15);
+        }
+
+        .card h3 {
+            font-size: 1.25rem;
+            margin-bottom: 0.8rem;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .card p {
+            font-size: 1rem;
+            color: var(--text-muted);
+            line-height: 1.6;
+            margin-bottom: 1rem;
+        }
+
+        /* --- TAGS & BUTTONS --- */
+        .pill-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .pill {
+            font-size: 0.8rem;
+            padding: 5px 14px;
+            border-radius: 20px;
+            background: var(--accent-bg);
+            color: var(--primary);
+            font-weight: 600;
+            border: 1px solid var(--border-color);
+            backdrop-filter: blur(4px);
+        }
+
+        [data-theme="contrast"] .pill {
+            border: 1px solid var(--primary);
+        }
+
+        .btn {
+            display: inline-block;
+            background: linear-gradient(135deg, var(--primary), var(--primary-hover));
+            color: #ffffff;
+            padding: 10px 24px;
+            border-radius: 50px; /* Fully rounded for liquid look */
+            text-decoration: none;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            transition: var(--transition);
+            font-size: 0.95rem;
+            box-shadow: 0 4px 10px rgba(0, 86, 179, 0.2);
+        }
+        
+        [data-theme="contrast"] .btn { color: #000000; font-weight: 800; background: var(--primary); }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(0, 86, 179, 0.3);
+            filter: brightness(1.1);
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 2px solid var(--primary);
+            color: var(--primary);
+            box-shadow: none;
+        }
+        
+        .btn-outline:hover {
+            background: var(--primary);
+            color: #fff;
+        }
+        [data-theme="contrast"] .btn-outline:hover {
+            color: #000000;
+        }
+
+        /* --- SPECIFIC SECTION STYLES --- */
+
+        /* Alerts */
+        .alert-card.high { border-left: 5px solid var(--status-red); background: linear-gradient(to right, rgba(214, 69, 69, 0.05), transparent); }
+        .alert-card.high h3 { color: var(--status-red); }
+        
+        .alert-card.medium { border-left: 5px solid var(--status-orange); }
+        .alert-card.medium h3 { color: var(--status-orange); }
+        
+        .alert-card.low { border-left: 5px solid var(--status-info); }
+        .alert-card.low h3 { color: var(--status-info); }
+
+        /* Rumour Guard */
+        .rumour-verified { border-top: 4px solid var(--status-green); }
+        .rumour-fake { border-top: 4px solid var(--status-red); }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+            border: 1px solid var(--border-color);
+        }
+        .status-verified { background: rgba(56, 142, 60, 0.15); color: var(--status-green); }
+        .status-fake { background: rgba(239, 68, 68, 0.15); color: var(--status-red); }
+
+        /* Safe Zones */
+        .map-placeholder {
+            width: 100%;
+            height: 250px;
+            background-color: rgba(255,255,255,0.1);
+            border: 2px dashed var(--border-color);
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-light);
+            font-weight: bold;
+            font-size: 1.2rem;
+            margin-top: 1rem;
+            backdrop-filter: blur(5px);
+        }
+
+        .location-list {
+            list-style: none;
+        }
+        .location-list li {
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            color: var(--text-main);
+        }
+
+        /* SOS Section */
+        .sos-container {
+            text-align: center;
+            padding: 3rem 1rem;
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-md);
+            border: 1px solid var(--border-color);
+            backdrop-filter: var(--backdrop-blur);
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        
+        [data-theme="contrast"] .sos-container { border: 2px solid #fff; }
+
+        .btn-sos {
+            background: radial-gradient(circle at 30% 30%, #ff6b6b, #d64545);
+            color: white;
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            font-size: 2rem;
+            font-weight: 800;
+            border: 4px solid rgba(255,255,255,0.2);
+            cursor: pointer;
+            margin: 2rem auto;
+            animation: pulse 2s infinite;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.2s;
+            box-shadow: 0 10px 30px rgba(214, 69, 69, 0.4), inset 0 5px 15px rgba(255,255,255,0.2);
+            text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .btn-sos:active {
+            transform: scale(0.95);
+            background: radial-gradient(circle at 30% 30%, #d64545, #b71c1c);
+        }
+
+        /* About Lists */
+        .design-list {
+            list-style: none;
+        }
+        .design-list li {
+            margin-bottom: 10px;
+            padding-left: 20px;
+            position: relative;
+            color: var(--text-muted);
+        }
+        .design-list li::before {
+            content: "•";
+            color: var(--primary);
+            font-weight: bold;
+            position: absolute;
+            left: 0;
+        }
+
+        /* --- ANIMATIONS --- */
+        @keyframes fadeInSlideUp {
+            0% { opacity: 0; transform: translateY(30px) scale(0.98); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(214, 69, 69, 0.7); }
+            70% { box-shadow: 0 0 0 30px rgba(214, 69, 69, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(214, 69, 69, 0); }
+        }
+
+        @media (max-width: 768px) {
+            .btn-sos {
+                width: 100%;
+                height: 80px;
+                border-radius: 20px;
+                font-size: 1.5rem;
+                animation: none;
+                box-shadow: 0 4px 15px rgba(211, 47, 47, 0.4);
+            }
+            .section-title { font-size: 1.5rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <header id="main-header">
+        <h1>
+            <span style="font-size: 1.2em;">📡</span> SafeReach
+        </h1>
+        
+        <!-- Theme Switcher -->
+        <button class="theme-toggle" id="themeBtn" onclick="toggleTheme()" aria-label="Switch Theme">
+            <span id="themeIcon">☀</span> <span id="themeText">Day</span>
+        </button>
+    </header>
+
+    <!-- Navigation -->
+    <nav id="main-nav">
+        <ul class="nav-list">
+            <li class="nav-item active" onclick="showSection('home', this)">Home</li>
+            <li class="nav-item" onclick="showSection('alerts', this)">Alerts</li>
+            <li class="nav-item" onclick="showSection('safezones', this)">Safe Zones</li>
+            <li class="nav-item" onclick="showSection('rumourguard', this)">Rumour Guard</li>
+            <li class="nav-item" onclick="showSection('sos', this)">SOS</li>
+            <li class="nav-item" onclick="showSection('about', this)">About</li>
+        </ul>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main>
+
+        <!-- HOME SECTION -->
+        <section id="home" class="active-section">
+            <div class="section-title">Dashboard</div>
+            <div class="card-grid">
+                <article class="card">
+                    <h3>👋 Welcome to SafeReach</h3>
+                    <p>Your multi-channel disaster alert system that continues working even when networks and power fail. Stay connected, stay safe.</p>
+                    <div class="pill-container">
+                        <span class="pill">Multi-Channel</span>
+                        <span class="pill">Offline SOS</span>
+                        <span class="pill">Maps</span>
+                        <span class="pill">Verified Info</span>
+                    </div>
+                </article>
+
+                <article class="card">
+                    <h3>💡 Why SafeReach?</h3>
+                    <p>During disasters, networks go down, misinformation spreads, and people panic. SafeReach broadcasts synchronized alerts via SMS, radio, TV, sirens, drones, and LED boards to reduce confusion and save lives.</p>
+                </article>
+            </div>
+        </section>
+
+        <!-- ALERTS SECTION -->
+        <section id="alerts">
+            <div class="section-title">Emergency Alerts</div>
+            <div class="card-grid">
+                
+                <article class="card alert-card high">
+                    <h3>⚠ Severe Flood Warning</h3>
+                    <p><strong>Evacuate to higher ground immediately.</strong> Water levels have breached the eastern embankment. Avoid bridges and riversides.</p>
+                    <button class="btn" style="background-color: var(--status-red);">View Instructions</button>
+                </article>
+
+                <article class="card alert-card medium">
+                    <h3>🌧 Heavy Rainfall Alert</h3>
+                    <p>Continuous heavy rain predicted for the next 12 hours. Stay indoors, keep devices charged, and stock up on potable water.</p>
+                </article>
+
+                <article class="card alert-card low">
+                    <h3>ℹ Water Level Update</h3>
+                    <p>River water level is rising slowly but is currently below the danger mark. Stay alert for official updates.</p>
+                </article>
+
+            </div>
+        </section>
+
+        <!-- SAFE ZONES SECTION -->
+        <section id="safezones">
+            <div class="section-title">Safe Zone Map</div>
+            <div class="card-grid">
+                <article class="card">
+                    <h3>📍 Nearby Safe Places</h3>
+                    <ul class="location-list">
+                        <li><span>Community Shelter</span> <span>800m</span></li>
+                        <li><span>City Hospital</span> <span>1.2 km</span></li>
+                        <li><span>Central Police Station</span> <span>900m</span></li>
+                    </ul>
+                    <button class="btn" style="margin-top: 15px;">Open Navigation</button>
+                </article>
+
+                <article class="card">
+                    <h3>🎒 Evacuation Tips</h3>
+                    <p>Carry your emergency kit (documents, meds, flashlight). Avoid low-lying areas. Follow the official routes marked on the map.</p>
+                </article>
+            </div>
+            
+            <div class="map-placeholder">
+                Interactive Map Preview
+            </div>
+        </section>
+
+        <!-- RUMOUR GUARD SECTION -->
+        <section id="rumourguard">
+            <div class="section-title">Rumour Guard</div>
+            <p style="margin-bottom: 1rem; color: var(--text-muted);">Verify information before sharing to prevent panic.</p>
+            
+            <div class="card-grid">
+                <article class="card rumour-verified">
+                    <span class="status-badge status-verified">VERIFIED</span>
+                    <h3>✔ Rescue Teams Deployed</h3>
+                    <p>Rescue teams have been successfully deployed in Zones A, B, and C. Confirmed by City Disaster Management Authority.</p>
+                </article>
+
+                <article class="card rumour-fake">
+                    <span class="status-badge status-fake">FAKE NEWS</span>
+                    <h3>❌ Bridge Collapse</h3>
+                    <p>Reports of the Main City Bridge collapsing are <strong>FALSE</strong>. The bridge is intact and safe for emergency vehicles.</p>
+                </article>
+
+                <article class="card">
+                    <h3>🔍 Check a Message</h3>
+                    <p>Received a suspicious forward? Upload a screenshot or paste the text here for verification.</p>
+                    <button class="btn btn-outline">Upload Screenshot</button>
+                </article>
+            </div>
+        </section>
+
+        <!-- SOS SECTION -->
+        <section id="sos">
+            <div class="section-title">SOS – Emergency Help</div>
+            <div class="sos-container">
+                <p style="color: var(--text-main);"><strong>Press and hold for 3 seconds.</strong><br>Your location and distress signal will be broadcast via Bluetooth mesh to nearby devices until it reaches a rescue node.</p>
+                
+                <button class="btn-sos" id="sosBtn">
+                    SEND SOS
+                </button>
+                
+                <p style="font-size: 0.9rem; color: var(--text-muted); margin-top: 1rem;">
+                    Status: <span id="sos-status">Ready to transmit</span>
+                </p>
+            </div>
+        </section>
+
+        <!-- ABOUT SECTION -->
+        <section id="about">
+            <div class="section-title">About SafeReach</div>
+            <div class="card-grid">
+                <article class="card">
+                    <h3>📡 How SafeReach Works</h3>
+                    <p>SafeReach isn't just an app; it's an ecosystem. By combining satellite data, local mesh networks, and traditional broadcast hardware (sirens/radio), we ensure that critical alerts reach 99.9% of the population, even in total blackouts.</p>
+                </article>
+
+                <article class="card">
+                    <h3>🧠 Design Thinking Process</h3>
+                    <ul class="design-list">
+                        <li><strong>Empathy:</strong> Understanding the panic and isolation people feel during network blackouts.</li>
+                        <li><strong>Define:</strong> The root problem is "Communication Failure" leading to misinformation and delayed rescue.</li>
+                        <li><strong>Ideate:</strong> Generated ideas for offline SOS using Bluetooth mesh and multi-channel hardware sync.</li>
+                        <li><strong>Prototype:</strong> Developed high-fidelity UI mockups and connection protocols.</li>
+                        <li><strong>Test:</strong> Simulated disaster scenarios to refine the user flow and button accessibility.</li>
+                    </ul>
+                </article>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // --- Navigation Logic ---
+        function showSection(sectionId, tabElement) {
+            const sections = document.querySelectorAll('section');
+            sections.forEach(sec => {
+                sec.classList.remove('active-section');
+                sec.style.display = 'none'; 
+            });
+
+            const tabs = document.querySelectorAll('.nav-item');
+            tabs.forEach(tab => tab.classList.remove('active'));
+
+            const targetSection = document.getElementById(sectionId);
+            void targetSection.offsetWidth; // Reflow for animation
+            
+            targetSection.style.display = 'block';
+            targetSection.classList.add('active-section');
+
+            if(tabElement) {
+                tabElement.classList.add('active');
+                tabElement.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+            }
+        }
+
+        // --- Sticky Header Scroll Effect ---
+        const header = document.getElementById('main-header');
+        window.addEventListener('scroll', () => {
+            if (window.scrollY > 20) {
+                header.classList.add('shrunk');
+            } else {
+                header.classList.remove('shrunk');
+            }
+        });
+
+        // --- THEME SWITCHER LOGIC ---
+        const themes = ['light', 'dark', 'contrast'];
+        let currentThemeIndex = 0;
+        
+        // Check Local Storage
+        const savedTheme = localStorage.getItem('safeReachTheme');
+        if (savedTheme && themes.includes(savedTheme)) {
+            currentThemeIndex = themes.indexOf(savedTheme);
+        }
+        
+        applyTheme(themes[currentThemeIndex]);
+
+        function toggleTheme() {
+            currentThemeIndex = (currentThemeIndex + 1) % themes.length;
+            const newTheme = themes[currentThemeIndex];
+            applyTheme(newTheme);
+            localStorage.setItem('safeReachTheme', newTheme);
+        }
+
+        function applyTheme(themeName) {
+            document.documentElement.setAttribute('data-theme', themeName);
+            
+            const btnText = document.getElementById('themeText');
+            const btnIcon = document.getElementById('themeIcon');
+            
+            if(themeName === 'light') {
+                btnText.textContent = "Day";
+                btnIcon.textContent = "☀";
+            } else if (themeName === 'dark') {
+                btnText.textContent = "Night";
+                btnIcon.textContent = "🌙";
+            } else {
+                btnText.textContent = "Contrast";
+                btnIcon.textContent = "👁";
+            }
+        }
+
+        // --- SOS Button Interaction ---
+        const sosBtn = document.getElementById('sosBtn');
+        const sosStatus = document.getElementById('sos-status');
+
+        sosBtn.addEventListener('click', () => {
+            sosStatus.textContent = "Broadcasting Signal...";
+            sosStatus.style.color = "var(--status-red)";
+            sosStatus.style.fontWeight = "bold";
+            
+            setTimeout(() => {
+                alert("SOS Signal Sent! \nLocation coordinates broadcasted to nearby mesh nodes.");
+                sosStatus.textContent = "Signal Sent. Help is on the way.";
+                sosStatus.style.color = "var(--status-green)";
+            }, 1500);
+        });
+
+    </script>
+</body>
+</html>
